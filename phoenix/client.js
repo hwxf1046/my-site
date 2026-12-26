@@ -102,14 +102,9 @@
     queued=false
     const height=innerHeight
     if(cover){
-      const sec=scope.getBoundingClientRect()
-      const visible=sec.bottom>mast.offsetHeight
+      const visible=cover.getBoundingClientRect().bottom>mast.offsetHeight
       mast.classList.toggle('over-photo',visible)
       mast.classList.toggle('scrolled',scrollY>30)
-      if(visible){
-        if(!reduce&&scrollY<height*1.15)cover.style.setProperty('--lift',Math.min(1,scrollY/height)*9+'%')
-        scope.classList.toggle('halfway',sec.top<-height*.35)
-      }
     }
     if(folio){
       const selected=cards.filter(card=>card.getBoundingClientRect().top<height*.52).at(-1)||cards[0]
@@ -174,10 +169,11 @@
   }
   if($('#topic')){
     const topic=$('#topic'),keyword=$('#keyword'),more=$('#more-guides')
-    const entries=all('.entry')
+    const entries=all('.entry'),tabs=all('[data-tab]')
     const normalize=s=>s.normalize('NFKC').toLocaleLowerCase().trim()
     const index=entries.map(row=>normalize(row.innerText||row.textContent))
     if(all('option',topic).some(o=>o.value===query.get('topic')))topic.value=query.get('topic')
+    for(const tab of tabs)tab.addEventListener('click',()=>{topic.value=tab.dataset.tab;filter(true)})
     let perPage=12
     function filter(reset){
       if(reset)perPage=12
@@ -191,7 +187,14 @@
       $('#total').textContent=total+' / '+entries.length
       $('#no-guides').hidden=total!==0
       more.hidden=total<=perPage
+      for(const tab of tabs)tab.setAttribute('aria-pressed',String(tab.dataset.tab===topic.value))
       applyTo(alternate,{topic:topic.value})
+      if(!local&&new URLSearchParams(location.search).get('topic')!==topic.value){
+        const url=new URL(location.href)
+        if(topic.value)url.searchParams.set('topic',topic.value)
+        else url.searchParams.delete('topic')
+        history.replaceState(history.state,'',url)
+      }
     }
     topic.addEventListener('change',()=>filter(true))
     keyword.addEventListener('input',()=>filter(true))
