@@ -1,0 +1,296 @@
+(() => {
+  'use strict'
+  const $ = (selector,root=document) => root.querySelector(selector)
+  const all = (selector,root=document) => Array.from(root.querySelectorAll(selector))
+  const en = document.documentElement.lang !== 'zh-CN'
+  const messages=JSON.parse(document.body.dataset.script)
+  const t = (zh,english) => messages[english] ?? (en ? english : zh)
+  const query = new URLSearchParams(location.search)
+  const local = location.protocol === 'file:'
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (local) {
+    for (const el of all('a[href],form.search')) {
+      const attr = el.tagName === 'A' ? 'href' : 'action'
+      const dest = el.getAttribute(attr)
+      if (!dest.startsWith('.')) continue
+      const url = new URL(dest,location.href)
+      if (url.pathname.endsWith('/')) url.pathname += 'index.html'
+      el.setAttribute(attr, url.href)
+    }
+  }
+  const toggles = all('[data-toggle]')
+  function toggle(control,open) {
+    control.setAttribute('aria-expanded',String(open))
+    const panel = document.getElementById(control.dataset.toggle)
+    if(open)for(const other of toggles)if(other!==control && !document.getElementById(other.dataset.toggle).contains(control))toggle(other,false)
+    if (panel.id === 'nav') panel.classList.toggle('open',open)
+    else panel.hidden = !open
+  }
+  for (const control of toggles) {
+    control.addEventListener('click',() => toggle(control,control.getAttribute('aria-expanded') !== 'true'))
+    const close = e => {
+      if (!control.parentElement.contains(e.target) && !document.getElementById(control.dataset.toggle).contains(e.target)) toggle(control,false)
+    }
+    document.addEventListener('click', close)
+    document.addEventListener('focusin', close)
+  }
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return
+    const open = toggles.find(button => button.getAttribute('aria-expanded') === 'true')
+    if (open) {toggle(open,false); open.focus()}
+  })
+
+  // Keep background media local and attach the source only when it is viewed.
+  const saveData=Boolean(navigator.connection?.saveData)
+  const playFilm=async (container,start)=>{
+    const video=$('video',container)
+    if(start){
+      if(!video.hasAttribute('src'))video.src=video.dataset.src
+      try{await video.play()}catch{container.classList.remove('playing')}
+    }else video.pause()
+  }
+  const visible = new IntersectionObserver(entries=>{
+    for (const item of entries){
+      const el=item.target
+      if(!item.isIntersecting || item.intersectionRatio<0.2) playFilm(el,false)
+      else if(!el.closest('[hidden]') && !reduce && !saveData && !el.dataset.paused)playFilm(el,true)
+    }
+  },{threshold:[0,.2,.55]})
+  for(const el of all('.film')){
+    const video=$('video',el),button=$('.play',el)
+    const sync=()=>{
+      el.classList.toggle('playing',!video.paused)
+      button.setAttribute('aria-label',video.paused?button.dataset.start:button.dataset.stop)
+    }
+    video.addEventListener('play',sync)
+    video.addEventListener('pause',sync)
+    button.addEventListener('click',()=>{
+      if(video.paused)delete el.dataset.paused
+      else el.dataset.paused='1'
+      playFilm(el,video.paused)
+    })
+    visible.observe(el)
+  }
+  const panel=$('#reel')
+  if(panel){
+    const video=$('video',panel)
+    const playlist=video.dataset.queue.split('|')
+    let current=0
+    const showPart=()=>{
+      video.src=playlist[current]
+      video.play().catch(()=>{})
+    }
+    $('[data-open-reel]').addEventListener('click',()=>{
+      current=0
+      panel.showModal()
+      showPart()
+    })
+    video.addEventListener('ended',()=>{
+      if(++current<playlist.length)showPart()
+      else panel.close()
+    })
+    panel.addEventListener('close',()=>video.pause())
+    panel.addEventListener('click',e=>{if(e.target===panel)panel.close()})
+    $('.dismiss',panel).addEventListener('click',()=>panel.close())
+  }
+  const cover=$('.cover')
+  const mast=$('.mast')
+  const scope=$('.scope')
+  const cards=all('.show'),folio=$('.folio b')
+  let queued=false
+  const updateView=()=>{
+    queued=false
+    const height=innerHeight
+    if(cover){
+      const sec=scope.getBoundingClientRect()
+      const visible=sec.bottom>mast.offsetHeight
+      mast.classList.toggle('over-photo',visible)
+      mast.classList.toggle('scrolled',scrollY>30)
+      if(visible){
+        if(!reduce&&scrollY<height*1.15)cover.style.setProperty('--lift',Math.min(1,scrollY/height)*9+'%')
+        scope.classList.toggle('halfway',sec.top<-height*.35)
+      }
+    }
+    if(folio){
+      const selected=cards.filter(card=>card.getBoundingClientRect().top<height*.52).at(-1)||cards[0]
+      if(selected&&folio.textContent!==selected.dataset.folio)folio.textContent=selected.dataset.folio
+    }
+  }
+  if(cover||folio){
+    const nextFrame=()=>{if(!queued){queued=true;requestAnimationFrame(updateView)}}
+    addEventListener('scroll',nextFrame,{passive:true})
+    addEventListener('resize',nextFrame)
+    updateView()
+  }
+  if(!reduce&&'IntersectionObserver' in window){
+    const reveal=new IntersectionObserver(entries=>{
+      for(const e of entries)if(e.isIntersecting){
+        reveal.unobserve(e.target)
+        e.target.animate([{transform:'translateY(28px)',opacity:.25},{transform:'none',opacity:1}],{duration:680,easing:'cubic-bezier(.22,.74,.27,1)'})
+      }
+    },{rootMargin:'0px 0px -3% 0px'})
+    all('.service-photo,.caption,.section-head,.samples a,.feature-copy,.featured-help').forEach(el=>reveal.observe(el))
+  }
+  const sheet=$('#copy-sheet')
+  if(sheet)sheet.addEventListener('click',async()=>{
+    const node=$('#sheet')
+    try{await navigator.clipboard.writeText(node.textContent);$('span',sheet).textContent=sheet.dataset.ok}
+    catch{
+      const range=document.createRange();range.selectNodeContents(node)
+      const selection=getSelection();selection.removeAllRanges();selection.addRange(range)
+      $('span',sheet).textContent=sheet.dataset.manual
+    }
+  })
+  const rail=$('#cities')
+  if (rail) for(const button of all('[data-slider=cities] button')){
+    button.addEventListener('click',() => {
+      const delta=Number(button.dataset.step)
+      const max=rail.scrollWidth-rail.clientWidth
+      const width=rail.children[1].offsetLeft-rail.children[0].offsetLeft
+      let left=rail.scrollLeft+width*delta
+      if(delta===1 && rail.scrollLeft>=max-2)left=0
+      if(delta===-1 && rail.scrollLeft<2)left=max
+      rail.scrollTo({left,behavior:reduce?'instant':'smooth'})
+    })
+  }
+
+  const search=$('.search')
+  const intake=$('#intake')
+  const alternate=all('.switch')
+  const abroad=query.get('abroad')==='1'
+  const filters=['place','area','lang']
+  const valid={}
+  for(const key of filters){
+    const select=$('select[name='+key+']')
+    if(select && query.has(key) && all('option',select).some(o=>o.value===query.get(key))){
+      select.value=valid[key]=query.get(key)
+    }
+  }
+  function applyTo(el,values) {
+    if(Array.isArray(el))return el.forEach(link=>applyTo(link,values))
+    const url=new URL(el.href)
+    url.search=new URLSearchParams(Object.entries(values).filter(([,v])=>v)).toString()
+    el.href=url.href
+  }
+  if($('#topic')){
+    const topic=$('#topic'),keyword=$('#keyword'),more=$('#more-guides')
+    const entries=all('.entry')
+    const normalize=s=>s.normalize('NFKC').toLocaleLowerCase().trim()
+    const index=entries.map(row=>normalize(row.innerText||row.textContent))
+    if(all('option',topic).some(o=>o.value===query.get('topic')))topic.value=query.get('topic')
+    let perPage=12
+    function filter(reset){
+      if(reset)perPage=12
+      let total=0
+      const term=normalize(keyword.value)
+      for(const [n,row] of entries.entries()){
+        const match=(!topic.value || row.dataset.topic===topic.value) && index[n].includes(term)
+        if(match)total++
+        row.hidden=!match || total>perPage
+      }
+      $('#total').textContent=total+' / '+entries.length
+      $('#no-guides').hidden=total!==0
+      more.hidden=total<=perPage
+      applyTo(alternate,{topic:topic.value})
+    }
+    topic.addEventListener('change',()=>filter(true))
+    keyword.addEventListener('input',()=>filter(true))
+    more.addEventListener('click',()=>{perPage+=12;filter(false)})
+    $('#reset-guides').addEventListener('click',()=>{topic.value='';keyword.value='';filter(true);keyword.focus()})
+    filter(true)
+  }
+  if(search){
+    const values=()=>Object.fromEntries(new FormData(search))
+    const count=$('#count')
+    if(count){
+      const cards=all('.lawyer')
+      const overseas=abroad && !valid.place
+      if(overseas){
+        const control=search.elements.place
+        control.options[0].textContent=t('海外地区','Overseas')
+        valid.abroad='1'
+        const extra=new Option(t('全部地区','All locations'),'all')
+        control.add(extra,1)
+      }
+      const matches=cards.filter(card=>{
+        const included=(!overseas || !card.dataset.place.split(' ').includes('cn')) &&
+          filters.every(key=>!valid[key] || card.dataset[key].split(' ').includes(valid[key]))
+        card.hidden=!included
+        return included
+      })
+      count.textContent=matches.length
+      $('#empty').hidden=matches.length>0
+      applyTo(alternate,valid)
+      for(const a of all('.gate a,.nav-consult'))applyTo(a,valid)
+    }
+    const selected=()=>{
+      const data=values()
+      if(data.place==='all')data.place=''
+      else if(abroad && !data.place)data.abroad='1'
+      return data
+    }
+    search.addEventListener('change',()=>applyTo(alternate,selected()))
+    search.addEventListener('submit',e=>{
+      e.preventDefault()
+      const url=new URL(search.action)
+      url.search=new URLSearchParams(Object.entries(selected()).filter(([,v])=>v)).toString()
+      location.assign(url.href)
+    })
+  }
+
+  if(intake){
+    const draft=$('#draft')
+    const preview=$('pre',draft)
+    const feedback=$('[role=status]',draft)
+    const fields=all('input,select,textarea',intake)
+    const locationName=query.get('place')
+    const cities=JSON.parse(intake.dataset.places)
+    if(Object.hasOwn(cities,locationName)){
+      intake.elements.location.value=cities[locationName]
+      valid.place=locationName
+    }
+    applyTo(alternate,valid)
+    intake.addEventListener('change',()=>applyTo(alternate,{...valid,area:intake.elements.area.value,lang:intake.elements.lang.value}))
+    for(const field of fields)field.addEventListener('input',()=>field.setCustomValidity(''))
+    intake.addEventListener('submit',e=>{
+      e.preventDefault()
+      for(const field of fields){
+        if(!field.value.trim()) {
+          field.setCustomValidity(t('请填写此项','Please complete this field.'))
+          return field.reportValidity()
+        }
+      }
+      preview.textContent=fields.map(f=>{
+        const label=f.closest('label').firstChild.textContent
+        const value=f.tagName==='SELECT'?f.selectedOptions[0].textContent:f.value.trim()
+        return label+(en?': ':'：')+value
+      }).join('\n\n')
+      const compose=$('.compose',draft)
+      compose.href=compose.href.split('?')[0]+'?subject='+encodeURIComponent(intake.dataset.subject)+'&body='+encodeURIComponent(preview.textContent)
+      feedback.textContent=''
+      intake.hidden=true
+      draft.hidden=false
+      draft.focus()
+    })
+    $('.edit',draft).addEventListener('click',()=>{
+      draft.hidden=true
+      intake.hidden=false
+      fields[0].focus()
+    })
+    $('.copy',draft).addEventListener('click',async()=>{
+      try{
+        await navigator.clipboard.writeText(preview.textContent)
+        feedback.textContent=t('已复制，仍需自行发送。','Copied. You still need to send it.')
+      }catch{
+        const range=document.createRange()
+        range.selectNodeContents(preview)
+        const selection=window.getSelection()
+        selection.removeAllRanges()
+        selection.addRange(range)
+        feedback.textContent=t('已选中草稿，请手动复制。','Draft selected. Please copy it manually.')
+      }
+    })
+    $('button[type=submit]',intake).disabled=false
+  }
+})()
+
