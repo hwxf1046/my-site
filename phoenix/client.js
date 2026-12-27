@@ -19,13 +19,14 @@
     }
   }
   // Only fixed language codes go to reception. Keep drafts, personal data and filters local.
-  const reception = "https://suki.lenaaai.com/?site=globalphoenixlaw.com&lang="
+  const reception = "https://170.106.147.219/consult/?lang="
   if(reception){
     const locale = document.documentElement.lang.split('-')[0]
     const target = reception+(['zh','en','ja','ko','de','fr','es'].includes(locale)?locale:'zh')
     for(const a of all('a[href*="/consult/"]:not(.switch),a[href*="?site=globalphoenixlaw.com&lang="]')){
+      if(a.classList.contains('backup-support'))continue
       const href = new URL(a.href)
-      if(href.href===target || (href.origin===location.origin && /\/consult\/(?:index\.html)?$/.test(href.pathname))){
+      if(href.href===target || (href.origin==='https://suki.lenaaai.com' && href.searchParams.get('site')==='globalphoenixlaw.com') || (href.origin===location.origin && /\/consult\/(?:index\.html)?$/.test(href.pathname))){
         a.href = target
         a.referrerPolicy = 'no-referrer'
       }
