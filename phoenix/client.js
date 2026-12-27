@@ -18,6 +18,19 @@
       el.setAttribute(attr, url.href)
     }
   }
+  // Only fixed language codes go to reception. Keep drafts, personal data and filters local.
+  const reception = "https://170.106.147.219/consult/"
+  if(reception){
+    const locale = document.documentElement.lang.split('-')[0]
+    const target = reception+'?lang='+(['zh','en','ja','ko','de','fr','es'].includes(locale)?locale:'zh')
+    for(const a of all('a[href*="/consult/"]:not(.switch)')){
+      const href = new URL(a.href)
+      if(href.href===target || (href.origin===location.origin && /\/consult\/(?:index\.html)?$/.test(href.pathname))){
+        a.href = target
+        a.referrerPolicy = 'no-referrer'
+      }
+    }
+  }
   const toggles = all('[data-toggle]')
   function toggle(control,open) {
     control.setAttribute('aria-expanded',String(open))
@@ -224,7 +237,7 @@
       count.textContent=matches.length
       $('#empty').hidden=matches.length>0
       applyTo(alternate,valid)
-      for(const a of all('.gate a,.nav-consult'))applyTo(a,valid)
+      if(!reception)for(const a of all('.gate a,.nav-consult'))applyTo(a,valid)
     }
     const selected=()=>{
       const data=values()
