@@ -108,6 +108,12 @@
   }
   const cover=$('.cover')
   const mast=$('.mast')
+  const tint=$('meta[name="theme-color"]')
+  function setTint(dark){
+    const value=dark?'#101620':'#ffffff'
+    if(tint&&tint.content!==value)tint.content=value
+  }
+  setTint(Boolean(cover))
   const scope=$('.scope')
   const cards=all('.show'),folio=$('.folio b')
   let queued=false
@@ -116,6 +122,7 @@
     const height=innerHeight
     if(cover){
       const visible=cover.getBoundingClientRect().bottom>mast.offsetHeight
+      setTint(visible)
       mast.classList.toggle('over-photo',visible)
       mast.classList.toggle('scrolled',scrollY>30)
     }
@@ -150,16 +157,26 @@
     ['lizenz','urheberrecht','nutzungsrecht'],['licence','autorisation'],['licencia','autorizacion']
   ]
   const words=value=>fold(value).split(/\s+/u).filter(Boolean)
-  const matches=(text,terms)=>terms.every(t=>text.includes(t)||aliases.some(group=>group.includes(t)&&group.some(word=>text.includes(word))))
+  // Short Latin abbreviations must match a word, not a piece of a place or name.
+  const contains=(text,t)=>/^[a-z]{1,2}$/.test(t)?new RegExp('(?:^|[^a-z])'+t+'(?![a-z])').test(text):text.includes(t)
+  const matches=(text,terms)=>terms.every(t=>contains(text,t)||aliases.some(group=>group.includes(t)&&group.some(word=>text.includes(word))))
   if(quick&&trigger&&quick.showModal&&!local){
     let catalog,loading
     const input=$('input',quick),results=$('.quick-results',quick),count=$('.quick-count',quick),empty=$('.no-hits',quick)
-    function renderHits(){
+    const showMore=document.createElement('button')
+    const language=document.documentElement.lang.split('-')[0]
+    showMore.type='button'
+    showMore.className='quick-more'
+    showMore.textContent=({zh:'显示更多结果',en:'Show more results',ja:'検索結果をもっと見る',ko:'검색 결과 더 보기',de:'Weitere Treffer',fr:'Plus de résultats',es:'Ver más resultados'})[language]||'Show more results'
+    let limit=10
+    function renderHits(expand=false){
+      const previous=expand===true?limit:0
+      limit=previous+10
       if(!catalog)return
       const terms=words(input.value)
       const matched=terms.length?catalog.filter(x=>matches(x.index,terms)).sort((a,b)=>Number(terms.every(t=>b.index.includes(t)))-Number(terms.every(t=>a.index.includes(t)))):catalog.filter(x=>x.industry).sort((a,b)=>a.sequence-b.sequence)
-      const list=terms.length?matched.slice(0,10):matched.slice(0,5)
-      count.textContent=terms.length?quick.dataset.count+' · '+matched.length:quick.dataset.curated
+      const list=terms.length?matched.slice(0,limit):matched.slice(0,5)
+      count.textContent=terms.length?quick.dataset.count+' · '+list.length+' / '+matched.length:quick.dataset.curated
       empty.hidden=matched.length!==0
       const fragment=document.createDocumentFragment()
       for(const hit of list){
@@ -170,11 +187,16 @@
         a.append(title,topic)
         fragment.append(a)
       }
+      const top=results.scrollTop
       results.replaceChildren(fragment)
-      results.scrollTop=0
+      if(terms.length&&matched.length>limit)results.append(showMore)
+      results.scrollTop=previous?top:0
+      if(previous)results.children[previous]?.focus({preventScroll:true})
     }
+    showMore.addEventListener('click',()=>renderHits(true))
     async function openQuick(){
       if(quick.open)return
+      for(const toggleButton of toggles)if(toggleButton.getAttribute('aria-expanded')==='true')toggle(toggleButton,false)
       quick.showModal()
       input.focus({preventScroll:true})
       if(catalog){renderHits();return}
@@ -207,12 +229,12 @@
       finally{loading=false}
     }
     trigger.addEventListener('click',e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();openQuick()})
-    input.addEventListener('input',renderHits)
+    input.addEventListener('input',()=>renderHits())
     input.addEventListener('keydown',e=>{
       if(e.isComposing)return
       if(e.key==='Escape'){e.preventDefault();quick.close();return}
-      if(e.key==='ArrowDown')$('a',results)?.focus()
-      if(e.key==='Enter')$('a',results)?.click()
+      if(e.key==='ArrowDown'){e.preventDefault();$('a',results)?.focus()}
+      if(e.key==='Enter'){e.preventDefault();$('a',results)?.click()}
     })
     results.addEventListener('keydown',e=>{
       if(e.key==='ArrowDown'||e.key==='ArrowUp'){
@@ -336,7 +358,12 @@
     }
     topic.addEventListener('change',()=>filter(true))
     keyword.addEventListener('input',()=>filter(true))
-    more.addEventListener('click',()=>{perPage+=12;filter(false)})
+    more.addEventListener('click',()=>{
+      const firstNew=perPage
+      perPage+=12
+      filter(false)
+      entries.filter(row=>!row.hidden)[firstNew]?.focus({preventScroll:true})
+    })
     $('#reset-guides').addEventListener('click',()=>{topic.value='';keyword.value='';filter(true);keyword.focus()})
     filter(false)
   }
