@@ -137,9 +137,133 @@
         e.target.animate([{transform:'translateY(28px)',opacity:.25},{transform:'none',opacity:1}],{duration:680,easing:'cubic-bezier(.22,.74,.27,1)'})
       }
     },{rootMargin:'0px 0px -3% 0px'})
-    all('.service-photo,.caption,.section-head,.samples a,.feature-copy,.featured-help').forEach(el=>reveal.observe(el))
+    all('.service-photo,.caption,.section-head,.samples a,.feature-copy,.featured-help,.edition-card,.issue-head').forEach(el=>reveal.observe(el))
   }
   const sheet=$('#copy-sheet')
+  // The directory is fetched only when a visitor opens the search dialog.
+  const quick=$('#guide-search'),trigger=$('.open-search')
+  const fold=text=>text.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase().trim()
+  const aliases=[
+    ['授权','许可','使用权','版权','著作权'],['摄影','照片','图片'],['物流','运输','货运'],['装修','家装'],['移民','签证','居留'],
+    ['licensing','licence','license','copyright'],['photography','photograph','photo','image'],
+    ['許諾','ライセンス','著作権'],['版権','著作権'],['이용 허락','라이선스','저작권'],
+    ['lizenz','urheberrecht','nutzungsrecht'],['licence','autorisation'],['licencia','autorizacion']
+  ]
+  const words=value=>fold(value).split(/\s+/u).filter(Boolean)
+  const matches=(text,terms)=>terms.every(t=>text.includes(t)||aliases.some(group=>group.includes(t)&&group.some(word=>text.includes(word))))
+  if(quick&&trigger&&quick.showModal&&!local){
+    let catalog,loading
+    const input=$('input',quick),results=$('.quick-results',quick),count=$('.quick-count',quick),empty=$('.no-hits',quick)
+    function renderHits(){
+      if(!catalog)return
+      const terms=words(input.value)
+      const matched=terms.length?catalog.filter(x=>matches(x.index,terms)).sort((a,b)=>Number(terms.every(t=>b.index.includes(t)))-Number(terms.every(t=>a.index.includes(t)))):catalog.filter(x=>x.industry).sort((a,b)=>a.sequence-b.sequence)
+      const list=terms.length?matched.slice(0,10):matched.slice(0,5)
+      count.textContent=terms.length?quick.dataset.count+' · '+matched.length:quick.dataset.curated
+      empty.hidden=matched.length!==0
+      const fragment=document.createDocumentFragment()
+      for(const hit of list){
+        const a=document.createElement('a'),title=document.createElement('span'),topic=document.createElement('small')
+        a.href=hit.url
+        title.textContent=hit.title
+        topic.textContent=hit.topic
+        a.append(title,topic)
+        fragment.append(a)
+      }
+      results.replaceChildren(fragment)
+      results.scrollTop=0
+    }
+    async function openQuick(){
+      if(quick.open)return
+      quick.showModal()
+      input.focus({preventScroll:true})
+      if(catalog){renderHits();return}
+      count.textContent='…'
+      if(loading)return
+      loading=true
+      try{
+        const base=new URL(quick.dataset.url,location.href)
+        const fromPage=document.body.dataset.page==='guides'
+        let root=document
+        if(!fromPage){
+          const res=await fetch(base,{credentials:'omit',referrerPolicy:'no-referrer'})
+          if(!res.ok)throw Error('unavailable')
+          const temp=document.createElement('template')
+          temp.innerHTML=await res.text()
+          root=temp.content
+        }
+        const rows=all('.entry',root)
+        const tally=new Map()
+        catalog=rows.map(row=>{
+          const url=new URL(row.getAttribute('href'),base)
+          const group=url.pathname.match(/industry-(trade|creative|consumer)-/)?.[1]
+          const sequence=tally.get(group)||0
+          tally.set(group,sequence+1)
+          return {sequence,url:url.href,title:$('h2',row).textContent,topic:$('small',row).textContent,industry:url.pathname.includes('/guides/industry-'),index:fold(row.textContent)}
+        }).filter(x=>new URL(x.url).origin===location.origin)
+        if(!catalog.length)throw Error('empty')
+        renderHits()
+      }catch{catalog=null;count.textContent=quick.dataset.fail}
+      finally{loading=false}
+    }
+    trigger.addEventListener('click',e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();openQuick()})
+    input.addEventListener('input',renderHits)
+    input.addEventListener('keydown',e=>{
+      if(e.isComposing)return
+      if(e.key==='Escape'){e.preventDefault();quick.close();return}
+      if(e.key==='ArrowDown')$('a',results)?.focus()
+      if(e.key==='Enter')$('a',results)?.click()
+    })
+    results.addEventListener('keydown',e=>{
+      if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+        e.preventDefault()
+        if(e.key==='ArrowDown')e.target.nextElementSibling?.focus()
+        else (e.target.previousElementSibling||input).focus()
+      }
+    })
+    quick.addEventListener('click',e=>{if(e.target===quick)quick.close()})
+    $('[data-cancel]',quick).addEventListener('click',()=>quick.close())
+    quick.addEventListener('close',()=>{input.value='';trigger.focus({preventScroll:true})})
+    document.addEventListener('keydown',e=>{
+      if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'&&!$('dialog[open]')){e.preventDefault();openQuick()}
+    })
+  }
+  const reader=$('.reader-tools')
+  if(reader){
+    const share=$('[data-share]',reader),shareLabel=$('span',share),initial=shareLabel.textContent
+    const fallback=$('input',reader)
+    let clear
+    share.addEventListener('click',async()=>{
+      const url=$('link[rel=canonical]').href
+      try{
+        await navigator.clipboard.writeText(url)
+        shareLabel.textContent=share.dataset.done
+        clearTimeout(clear);clear=setTimeout(()=>{shareLabel.textContent=initial},2400)
+      }catch{fallback.hidden=false;fallback.value=url;fallback.select()}
+    })
+    $('[data-print]',reader).addEventListener('click',()=>window.print())
+    const line=$('.reading-line'),note=$('.note-body')
+    let locked=false
+    const progress=()=>{
+      locked=false
+      const rect=note.getBoundingClientRect()
+      const pct=Math.max(0,Math.min(1,scrollY/Math.max(1,scrollY+rect.bottom-innerHeight+32)))
+      line.style.transform='scaleX('+pct+')'
+    }
+    const schedule=()=>{if(!locked){locked=true;requestAnimationFrame(progress)}}
+    addEventListener('scroll',schedule,{passive:true});addEventListener('resize',schedule);progress()
+  }
+  const journey=$('.journey')
+  if(journey){
+    const initial=journey.dataset.current,nav=$('.issue-links',journey)
+    for(const anchor of all('a',nav)){
+      const change=()=>{journey.dataset.current=anchor.getAttribute('href').match(/industry\/(trade|creative|consumer)/)?.[1]||'trade'}
+      anchor.addEventListener('pointerenter',change)
+      anchor.addEventListener('focus',change)
+    }
+    nav.addEventListener('pointerleave',()=>{journey.dataset.current=initial})
+    nav.addEventListener('focusout',()=>{journey.dataset.current=initial})
+  }
   if(sheet)sheet.addEventListener('click',async()=>{
     const node=$('#sheet')
     try{await navigator.clipboard.writeText(node.textContent);$('span',sheet).textContent=sheet.dataset.ok}
@@ -183,17 +307,18 @@
   if($('#topic')){
     const topic=$('#topic'),keyword=$('#keyword'),more=$('#more-guides')
     const entries=all('.entry'),tabs=all('[data-tab]')
-    const normalize=s=>s.normalize('NFKC').toLocaleLowerCase().trim()
-    const index=entries.map(row=>normalize(row.innerText||row.textContent))
+    const normalize=fold
+    const index=entries.map(row=>normalize(row.textContent))
     if(all('option',topic).some(o=>o.value===query.get('topic')))topic.value=query.get('topic')
     for(const tab of tabs)tab.addEventListener('click',()=>{topic.value=tab.dataset.tab;filter(true)})
-    let perPage=12
+    let perPage=Math.max(12,Math.min(entries.length,Number(history.state?.guideLimit)||12))
     function filter(reset){
       if(reset)perPage=12
+      if(!local&&history.state?.guideLimit!==perPage)history.replaceState({...history.state,guideLimit:perPage},'')
       let total=0
-      const term=normalize(keyword.value)
+      const term=words(keyword.value)
       for(const [n,row] of entries.entries()){
-        const match=(!topic.value || row.dataset.topic===topic.value) && index[n].includes(term)
+        const match=(!topic.value || row.dataset.topic===topic.value) && matches(index[n],term)
         if(match)total++
         row.hidden=!match || total>perPage
       }
@@ -213,7 +338,7 @@
     keyword.addEventListener('input',()=>filter(true))
     more.addEventListener('click',()=>{perPage+=12;filter(false)})
     $('#reset-guides').addEventListener('click',()=>{topic.value='';keyword.value='';filter(true);keyword.focus()})
-    filter(true)
+    filter(false)
   }
   if(search){
     const values=()=>Object.fromEntries(new FormData(search))
