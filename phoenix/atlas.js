@@ -85,7 +85,7 @@ function circle(x,y,radius,fill,stroke,width=1){
 }
 function glow(x,y,radius,color){
  let halo=g.createRadialGradient(x,y,0,x,y,radius)
- halo.addColorStop(0,color);halo.addColorStop(1,'rgba(95,183,255,0)')
+ halo.addColorStop(0,color);halo.addColorStop(1,'rgba(255,219,155,0)')
  g.fillStyle=halo;g.fillRect(x-radius,y-radius,radius*2,radius*2)
 }
 const buckets=Array.from({length:7},()=>[])
@@ -103,12 +103,20 @@ function paint(){
  g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h)
  g.save();g.translate(cx,y0)
  const opacity=1-smooth(m*2.1)
- glow(0,0,scale*1.61,'rgba(58,165,250,.3)')
+ // Let the horizon dim behind the fine chains as the globe dissolves.
+ if(m<1)glow(0,0,scale*1.61,'rgba(254,193,99,'+(.21*(1-m))+')')
+ if(m>0){
+  const shade=g.createRadialGradient(0,scale*.32,0,0,scale*.32,scale*1.74)
+  shade.addColorStop(0,'rgba(38,27,19,'+(.43*m)+')')
+  shade.addColorStop(.55,'rgba(38,27,19,'+(.32*m)+')')
+  shade.addColorStop(1,'rgba(38,27,19,0)')
+  g.fillStyle=shade;g.fillRect(-2*scale,-1.5*scale,4*scale,3.6*scale)
+ }
  if(opacity>.001){
   g.globalAlpha=opacity
   let glass=g.createRadialGradient(-scale*.24,-scale*.3,scale*.04,0,0,scale)
-  for(const [p,c] of [[0,'#284966ee'],[.47,'#132d49f7'],[.82,'#092134f9'],[.948,'#20476a'],[.993,'#7ec5e8'],[1,'#f4fcff']])glass.addColorStop(p,c)
-  g.shadowBlur=23;g.shadowColor='#99d9ff';circle(0,0,scale,glass,'#b3e6ff',.8);g.shadowBlur=0
+  for(const [p,c] of [[0,'#79624bee'],[.47,'#48392cf7'],[.82,'#2b231bf9'],[.948,'#775a37'],[.993,'#f4c889'],[1,'#fff7e7']])glass.addColorStop(p,c)
+  g.shadowBlur=23;g.shadowColor='#fac170';circle(0,0,scale,glass,'#ffe0ac',.8);g.shadowBlur=0
   const drawLine=(points,line,thickness,checkArc=false)=>{
     g.beginPath();let connecting=false
     for(const v of points){
@@ -119,22 +127,22 @@ function paint(){
     }
     g.strokeStyle=line;g.lineWidth=thickness;g.stroke()
   }
-  for(const path of grid)drawLine(path,'rgba(154,214,255,.165)',.65)
-  for(const path of shores)drawLine(path,'rgba(161,222,255,.47)',.75)
-  glow(-.62*scale,-.56*scale,.66*scale,'rgba(198,237,255,.18)')
+  for(const path of grid)drawLine(path,'rgba(241,213,174,.19)',.65)
+  for(const path of shores)drawLine(path,'rgba(251,218,164,.54)',.75)
+  glow(-.62*scale,-.56*scale,.66*scale,'rgba(255,227,190,.18)')
   for(let k=0;k<connections.length;k++){
     const arr=connections[k]
-    drawLine(arr,k<6?'rgba(225,248,255,.62)':'rgba(167,215,255,.28)',k<6?.9:.7,true)
+    drawLine(arr,k<6?'rgba(255,242,216,.71)':'rgba(255,219,162,.35)',k<6?.9:.7,true)
     const offset=Math.floor((clock*(13+3*(k%4))+k*36)%86)
     const [x,y,z]=project(arr[offset])
     if(z>=0||x*x+y*y>scale*scale){
-      glow(x,y,6,'#bcf3ff');circle(x,y,1.27,'white')
+      glow(x,y,6,'#ffe8ba');circle(x,y,1.27,'white')
     }
   }
   g.globalAlpha=opacity*.72
   for(let j=0;j<2;j++){
     g.beginPath();g.ellipse(0,0,scale*(1.245+.08*j),scale*(.93+j*.105),-.56+j*.94,0,TAU)
-    g.strokeStyle=j?'#bddfff48':'#b8eaff69';g.lineWidth=.7;g.setLineDash(j?[1,8]:[2,4]);g.stroke();g.setLineDash([])
+    g.strokeStyle=j?'#ffe7be59':'#ffdeac80';g.lineWidth=.7;g.setLineDash(j?[1,8]:[2,4]);g.stroke();g.setLineDash([])
   }
  }
  g.globalAlpha=1
@@ -153,7 +161,7 @@ function paint(){
   if(br<.085)continue
   buckets[Math.floor(br*6.99)].push(x*scale,y*scale)
  }
- const shades=['#6387a3','#80aaca','#90bfdc','#92ccef','#abdfff','#cef1ff','#ffffff']
+ const shades=['#ae8c60','#d2a769','#e7be7e','#ffd899','#ffe6b6','#fff1d6','#fffdf6']
  for(let n=0;n<7;n++){
    const bin=buckets[n]
    const s=max(.7,min(2.1,scale*.0068))*(.51+n*.103)*(1-.25*m)
@@ -167,10 +175,10 @@ function paint(){
     if(z<.05)continue
     let active=j===selected
     if(active){
-      glow(x,y,25,'#ff6a42')
-      circle(x,y,8+clock*7%14,null,'rgba(255,175,131,'+(.85-(clock*7%14)/17)+')',1)
-      circle(x,y,6,'#ff6035','white',1.5)
-    }else circle(x,y,2.5,'white','#aef5ff')
+      glow(x,y,25,'#ff9637')
+      circle(x,y,8+clock*7%14,null,'rgba(255,204,125,'+(.85-(clock*7%14)/17)+')',1)
+      circle(x,y,6,'#eb7426','white',1.5)
+    }else circle(x,y,2.5,'white','#ffde9c')
   }
  }
  g.globalAlpha=1
@@ -190,8 +198,8 @@ function paint(){
  for(const [x,y,v,a,phase] of drops){
    g.globalAlpha=.09+(.5+.5*sin(clock*.83+phase))*.48
    let left=((x+clock*(.0013+.0017*v))%1)*w+17*cos(phase+clock*.25),top=((y+clock*(.005+a*.012))%1)*h
-   if(v>.94)glow(left,top,5,'#cde9ff80')
-   else circle(left,top,.38+v*.74,'#d8f3ff')
+   if(v>.94)glow(left,top,5,'#ffe3aa80')
+   else circle(left,top,.38+v*.74,'#ffefd1')
  }
  g.globalAlpha=1
 }
