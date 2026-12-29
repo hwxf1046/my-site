@@ -502,7 +502,9 @@ body[data-page=home] .mast.over-photo.scrolled{background:#0c1018a8;backdrop-fil
 .actions .language-button .i-globe{width:17px}
 .actions .small-only .ico{height:17px;width:17px}
 .actions button[aria-expanded=true],.actions button:hover{background:#92929929;color:inherit;border-color:currentColor}
-#languages{right:0;left:auto;border-radius:16px;box-shadow:0 16px 50px #1d1d1f33}
+#languages{right:0;left:auto;border-radius:16px;box-shadow:0 16px 50px #1d1d1f33;max-height:calc(100vh - var(--header) - 32px);max-height:calc(100dvh - var(--header) - 32px);overflow-y:auto;overscroll-behavior:contain;min-width:min(205px,72vw);scroll-padding:8px}
+#languages a.switch{padding-block:7px;line-height:1.35}
+#languages a.switch[aria-current]{color:var(--red)}
 .top #nav{right:var(--rim);left:auto;border-radius:0 0 18px 18px;padding-inline:36px;max-width:min(480px,100vw);font-size:23px}
 .top #nav>a,.top #nav .submenu{min-height:55px}
 .passage{height:201svh;min-height:1320px;position:relative;background:#1d1d1f}
@@ -533,7 +535,7 @@ body[data-page=home] .mast.over-photo.scrolled{background:#0c1018a8;backdrop-fil
 .cover h1,.hero-china h2{font-size:clamp(39px,4.4vw,92px);line-height:1.052;font-weight:530;letter-spacing:-.05em;text-wrap:balance}
 html:lang(zh-CN) .cover h1,.hero-china h2{font-size:clamp(44px,4.92vw,103px);line-height:1.18;letter-spacing:-.046em;font-weight:600}
 :is(html:lang(ja),html:lang(ko)) .cover h1{font-size:4.1vw;line-height:1.22}
-:is(html:lang(fr),html:lang(de),html:lang(es)) .cover h1{font-size:3.36vw}
+:is(html:lang(fr),html:lang(de),html:lang(es),html:lang(pt),html:lang(ru),html:lang(it)) .cover h1{font-size:3.36vw}
 .cover-copy p{color:var(--tint);font-size:clamp(16px,1.26vw,23px);margin:24px 0 31px;max-width:30em;line-height:1.65;text-wrap:pretty}
 .hero-actions{display:flex;flex-wrap:wrap;gap:12px}
 .hero-actions .btn,.hero-china .btn{padding:14px 24px;border:1px solid transparent;gap:13px;transition:background .3s,color .3s,transform .3s}
@@ -656,7 +658,7 @@ footer{background:#131417;color:var(--white)}
  .hero-main,.hero-china{align-self:start}
  .cover h1,html:lang(zh-CN) .cover h1,.hero-china h2{font-size:clamp(31px,8.7vw,58px);line-height:1.13}
  :is(html:lang(ja),html:lang(ko)) .cover h1{font-size:min(8vw,52px)}
- :is(html:lang(fr),html:lang(de),html:lang(es)) .cover h1{font-size:min(6.6vw,45px)}
+ :is(html:lang(fr),html:lang(de),html:lang(es),html:lang(pt),html:lang(ru),html:lang(it)) .cover h1{font-size:min(6.6vw,45px)}
  .cover-copy p,.kicker{display:none}
  .cover-copy .hero-china p{display:block;margin:10px auto 13px;font-size:14px;max-width:28em;line-height:1.4}
  .hero-actions{justify-content:center;margin-top:19px;gap:10px}
@@ -730,7 +732,7 @@ html:lang(zh-CN) .cover-copy p{max-width:24em}
  .cover-copy h1{font-size:min(4.45vw,93px)}
  .hero-actions .btn{min-width:152px}
  .cover h1,html:lang(zh-CN) .cover h1{white-space:nowrap}
- :is(html:lang(fr),html:lang(de),html:lang(es)) .cover h1{font-size:min(3.37vw,73px)}
+ :is(html:lang(fr),html:lang(de),html:lang(es),html:lang(pt),html:lang(ru),html:lang(it)) .cover h1{font-size:min(3.37vw,73px)}
  .hero-china h2{max-width:90%}
 }
 @media(min-width:1081px) and (max-width:1210px){html:not(:lang(zh-CN)) .quick-nav{font-size:12px;gap:12px}}
@@ -930,7 +932,7 @@ html:has(#guide-search[open]){overflow:hidden}
 @media(max-width:800px){
  .cover{min-height:560px}
  .cover-copy .hero-main h1,.cover-copy .hero-china h2,html:lang(zh-CN) .cover-copy h1{font-size:min(8.45vw,6.1svh,54px)}
- :is(html:lang(fr),html:lang(de),html:lang(es)) .cover-copy .hero-main h1{font-size:min(6.55vw,5svh,45px)}
+ :is(html:lang(fr),html:lang(de),html:lang(es),html:lang(pt),html:lang(ru),html:lang(it)) .cover-copy .hero-main h1{font-size:min(6.55vw,5svh,45px)}
  .atlas-stage{--py:63%;--size:min(65vw,33svh,430px)}
  .cover-copy{top:calc(var(--header) + min(4svh,36px))}
 }
@@ -942,7 +944,7 @@ html:has(#guide-search[open]){overflow:hidden}
 }
 @media(max-width:800px) and (max-height:620px){
  .cover-copy .hero-main h1,.cover-copy .hero-china h2,html:lang(zh-CN) .cover-copy h1{font-size:min(7.8vw,5svh)}
- :is(html:lang(fr),html:lang(de),html:lang(es)) .cover-copy .hero-main h1{font-size:min(6.5vw,4.4svh)}
+ :is(html:lang(fr),html:lang(de),html:lang(es),html:lang(pt),html:lang(ru),html:lang(it)) .cover-copy .hero-main h1{font-size:min(6.5vw,4.4svh)}
  .atlas-stage{--size:min(54vw,30svh);--py:61.5%}
  .cover-copy .hero-china p{font-size:13px;margin-block:7px 10px}
  .hero-main .quick-hub{margin-top:10px}
@@ -958,7 +960,7 @@ html:has(#guide-search[open]){overflow:hidden}
  .hero-actions .btn .ico,.hero-main .kicker,.cover-copy p,.cover-copy .hero-china p{display:none}
  .hero-china .btn{margin-top:14px}
  .cover-copy .hero-main h1,html:lang(zh-CN) .cover-copy h1,.cover-copy .hero-china h2{font-size:min(4.35vw,7svh);line-height:1.14}
- :is(html:lang(fr),html:lang(de),html:lang(es)) .cover-copy .hero-main h1{font-size:min(3.3vw,6svh)}
+ :is(html:lang(fr),html:lang(de),html:lang(es),html:lang(pt),html:lang(ru),html:lang(it)) .cover-copy .hero-main h1{font-size:min(3.3vw,6svh)}
  .atlas-stage{--px:75%;--py:46%;--size:min(32vw,44svh)}
  .port-controls{top:calc(var(--py) + var(--size) * .54);padding:0}
  .deck{bottom:9px}

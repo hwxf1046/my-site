@@ -22,7 +22,7 @@
   const reception = "https://170.106.147.219/consult/?lang="
   if(reception){
     const locale = document.documentElement.lang.split('-')[0]
-    const target = reception+(['zh','en','ja','ko','de','fr','es'].includes(locale)?locale:'zh')
+    const target = reception+(['zh','en','ja','ko','de','fr','es','pt','ru','it'].includes(locale)?locale:'zh')
     for(const a of all('a[href*="/consult/"]:not(.switch),a[href*="?site=globalphoenixlaw.com&lang="]')){
       if(a.classList.contains('backup-support'))continue
       const href = new URL(a.href)
@@ -155,7 +155,10 @@
     ['授权','许可','使用权','版权','著作权'],['摄影','照片','图片'],['物流','运输','货运'],['装修','家装'],['移民','签证','居留'],
     ['licensing','licence','license','copyright'],['photography','photograph','photo','image'],
     ['許諾','ライセンス','著作権'],['版権','著作権'],['이용 허락','라이선스','저작권'],
-    ['lizenz','urheberrecht','nutzungsrecht'],['licence','autorisation'],['licencia','autorizacion']
+    ['lizenz','urheberrecht','nutzungsrecht'],['licence','autorisation'],['licencia','autorizacion'],
+    ['licenca','autorizacao','licenciamento'],['aluguel','arrendamento','locacao'],['fotografia','foto','imagem'],
+    ['лицензирование','лицензия','лицензию','лицензии'],['аренда','аренды','аренду','наем жилья'],['фото','фотография','снимок'],
+    ['licenza','autorizzazione'],['affitto','locazione','canone di affitto'],['foto','fotografia','immagine']
   ]
   const words=value=>fold(value).split(/\s+/u).filter(Boolean)
   // Short Latin abbreviations must match a word, not a piece of a place or name.
@@ -168,7 +171,7 @@
     const language=document.documentElement.lang.split('-')[0]
     showMore.type='button'
     showMore.className='quick-more'
-    showMore.textContent=({zh:'显示更多结果',en:'Show more results',ja:'検索結果をもっと見る',ko:'검색 결과 더 보기',de:'Weitere Treffer',fr:'Plus de résultats',es:'Ver más resultados'})[language]||'Show more results'
+    showMore.textContent=({zh:'显示更多结果',en:'Show more results',ja:'検索結果をもっと見る',ko:'검색 결과 더 보기',de:'Weitere Treffer',fr:'Plus de résultats',es:'Ver más resultados',pt:'Mostrar mais resultados',ru:'Показать ещё',it:'Mostra altri risultati'})[language]||'Show more results'
     let limit=10
     function renderHits(expand=false){
       const previous=expand===true?limit:0
